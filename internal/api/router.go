@@ -1,17 +1,16 @@
-package router
+package api
 
 import (
 	"github.com/gin-gonic/gin"
-	"github.com/jmoiron/sqlx"
 	"go.uber.org/zap"
 
 	"github.com/yililith/auth-platform/internal/config"
-	"github.com/yililith/auth-platform/internal/handler"
 	"github.com/yililith/auth-platform/internal/middleware"
 	"github.com/yililith/auth-platform/internal/response"
+	"github.com/yililith/auth-platform/internal/service"
 )
 
-func New(cfg *config.Config, log *zap.Logger, db *sqlx.DB) *gin.Engine {
+func NewRouter(cfg *config.Config, log *zap.Logger, healthSvc *service.HealthService) *gin.Engine {
 	gin.SetMode(cfg.App.Mode)
 
 	r := gin.New()
@@ -21,8 +20,8 @@ func New(cfg *config.Config, log *zap.Logger, db *sqlx.DB) *gin.Engine {
 		response.NotFound(c, "route not found")
 	})
 
-	health := handler.NewHealthHandler(db)
-	r.GET("/health", health.Check)
+	healthHandler := NewHealthHandler(healthSvc)
+	r.GET("/health", healthHandler.Check)
 
 	api := r.Group("/api/v1")
 	_ = api

@@ -13,10 +13,11 @@ import (
 
 	"go.uber.org/zap"
 
+	"github.com/yililith/auth-platform/internal/api"
 	"github.com/yililith/auth-platform/internal/config"
-	"github.com/yililith/auth-platform/internal/database"
+	"github.com/yililith/auth-platform/internal/db"
 	"github.com/yililith/auth-platform/internal/logger"
-	"github.com/yililith/auth-platform/internal/router"
+	"github.com/yililith/auth-platform/internal/service"
 )
 
 func main() {
@@ -36,15 +37,17 @@ func main() {
 	}
 	defer func() { _ = log.Sync() }()
 
-	db, err := database.NewMySQL(cfg.MySQL)
+	mysqlDB, err := db.NewMySQL(cfg.MySQL)
 	if err != nil {
 		log.Fatal("connect mysql failed", zap.Error(err))
 	}
-	defer func() { _ = db.Close() }()
+	defer func() { _ = mysqlDB.Close() }()
+
+	healthSvc := service.NewHealthService(mysqlDB)
 
 	srv := &http.Server{
 		Addr:    fmt.Sprintf("%s:%d", cfg.Server.Host, cfg.Server.Port),
-		Handler: router.New(cfg, log, db),
+		Handler: api.NewRouter(cfg, log, healthSvc),
 	}
 
 	go func() {

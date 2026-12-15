@@ -1,12 +1,12 @@
-package database
+package db
 
 import (
 	"context"
 	"fmt"
 	"time"
 
-	"github.com/jmoiron/sqlx"
 	_ "github.com/go-sql-driver/mysql"
+	"github.com/jmoiron/sqlx"
 
 	"github.com/yililith/auth-platform/internal/config"
 )

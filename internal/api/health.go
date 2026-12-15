@@ -1,29 +1,24 @@
-package handler
+package api
 
 import (
-	"context"
 	"net/http"
-	"time"
 
 	"github.com/gin-gonic/gin"
-	"github.com/jmoiron/sqlx"
 
 	"github.com/yililith/auth-platform/internal/response"
+	"github.com/yililith/auth-platform/internal/service"
 )
 
 type HealthHandler struct {
-	db *sqlx.DB
+	svc *service.HealthService
 }
 
-func NewHealthHandler(db *sqlx.DB) *HealthHandler {
-	return &HealthHandler{db: db}
+func NewHealthHandler(svc *service.HealthService) *HealthHandler {
+	return &HealthHandler{svc: svc}
 }
 
 func (h *HealthHandler) Check(c *gin.Context) {
-	ctx, cancel := context.WithTimeout(c.Request.Context(), 2*time.Second)
-	defer cancel()
-
-	if err := h.db.PingContext(ctx); err != nil {
+	if err := h.svc.Check(c.Request.Context()); err != nil {
 		response.Fail(c, http.StatusServiceUnavailable, response.CodeInternalError, "database unavailable")
 		return
 	}
