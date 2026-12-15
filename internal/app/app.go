@@ -16,7 +16,7 @@ import (
 	"github.com/yililith/auth-platform/internal/config"
 	"github.com/yililith/auth-platform/internal/db"
 	"github.com/yililith/auth-platform/internal/logger"
-	"github.com/yililith/auth-platform/internal/service"
+	"github.com/yililith/auth-platform/internal/model"
 )
 
 // Run 完成配置、日志、数据库等初始化，并启动 HTTP 服务直至收到退出信号。
@@ -41,16 +41,15 @@ func Run(configPath string) error {
 	}
 	defer func() { _ = mysqlDB.Close() }()
 
-	// 第四步：组装 service 层依赖。
-	healthSvc := service.NewHealthService(mysqlDB)
+	// 第四步：构造 HTTP 服务并注册路由。
+	global := &model.Golbal{Config: cfg, Logger: log, DB: mysqlDB}
 
-	// 第五步：构造 HTTP 服务并注册路由。
 	srv := &http.Server{
 		Addr:    fmt.Sprintf("%s:%d", cfg.Server.Host, cfg.Server.Port),
-		Handler: api.NewRouter(cfg, log, healthSvc),
+		Handler: api.NewRouter(global),
 	}
 
-	// 第六步：在独立 goroutine 中启动监听，避免阻塞主流程。
+	// 第五步：在独立 goroutine 中启动监听，避免阻塞主流程。
 	errCh := make(chan error, 1)
 	go func() {
 		log.Info("server starting", zap.String("addr", srv.Addr))
@@ -59,7 +58,7 @@ func Run(configPath string) error {
 		}
 	}()
 
-	// 第七步：注册系统退出信号（Ctrl+C、kill），等待退出或服务异常。
+	// 第六步：注册系统退出信号（Ctrl+C、kill），等待退出或服务异常。
 	quit := make(chan os.Signal, 1)
 	signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
 
@@ -73,7 +72,7 @@ func Run(configPath string) error {
 
 	log.Info("server shutting down")
 
-	// 第八步：在超时时间内优雅关闭 HTTP 服务，等待在途请求处理完成。
+	// 第七步：在超时时间内优雅关闭 HTTP 服务，等待在途请求处理完成。
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	if err := srv.Shutdown(ctx); err != nil {

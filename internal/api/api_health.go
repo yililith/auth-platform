@@ -5,9 +5,19 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"github.com/yililith/auth-platform/internal/model"
 	"github.com/yililith/auth-platform/internal/response"
 	"github.com/yililith/auth-platform/internal/service"
 )
+
+func init() {
+	noAuthRouterGroup = append(noAuthRouterGroup, healthNoAuthRouter)
+}
+
+func healthNoAuthRouter(r *gin.RouterGroup, g *model.Golbal) {
+	api := NewHealthHandler(g)
+	r.GET("/health", api.Check)
+}
 
 // HealthHandler 处理健康检查相关请求。
 type HealthHandler struct {
@@ -15,8 +25,8 @@ type HealthHandler struct {
 }
 
 // NewHealthHandler 创建健康检查处理器。
-func NewHealthHandler(svc *service.HealthService) *HealthHandler {
-	return &HealthHandler{svc: svc}
+func NewHealthHandler(g *model.Golbal) *HealthHandler {
+	return &HealthHandler{svc: service.NewHealthService(g)}
 }
 
 // Check 处理 GET /health 请求：调用 service 层检测依赖状态并返回统一响应。
